@@ -1,0 +1,8 @@
+POST /api/v2/init-function/device/ HTTP/1.1
+Host: 192.0.2.1
+Connection: close
+Authorization: Bearer DRY-RUN-SESSION
+Content-Type: application/json; charset=UTF-8
+Content-Length: 175
+
+{"mode":"lock","parameters":{"occupier_info":{"application_type":2,"function_type":2,"local_id":"E4B392AB509C48098959C1D9B3AC0187"},"system_time":"2026-12-14T12:00:00+01:00"}}

@@ -1,0 +1,4 @@
+GET /api/v2/network-config?system=all&network=all&server=all&security=all HTTP/1.1
+Host: 192.0.2.1
+Connection: close
+

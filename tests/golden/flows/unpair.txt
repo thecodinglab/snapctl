@@ -1,0 +1,28 @@
+POST /api/v2/session/
+{
+  "mode": "create",
+  "parameters": {
+    "access_mode": 0,
+    "connector_id": {
+      "local_id": "E4B392AB509C48098959C1D9B3AC0187"
+    },
+    "password": "<redacted>",
+    "scan_method": 1,
+    "timeout_minute": 1
+  }
+}
+POST /api/v2/term-function/connector-info/
+Authorization: Bearer <redacted>
+{
+  "mode": "delete",
+  "parameters": {
+    "connector_id": {
+      "local_id": "E4B392AB509C48098959C1D9B3AC0187"
+    }
+  }
+}
+POST /api/v2/session/
+Authorization: Bearer <redacted>
+{
+  "mode": "delete"
+}

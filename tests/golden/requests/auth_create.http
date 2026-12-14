@@ -1,0 +1,7 @@
+POST /api/v2/session/auth-info/ HTTP/1.1
+Host: 192.0.2.1
+Connection: close
+Content-Type: application/json; charset=UTF-8
+Content-Length: 106
+
+{"mode":"create","parameters":{"connector_id":{"local_id":"E4B392AB509C48098959C1D9B3AC0187"},"target":1}}

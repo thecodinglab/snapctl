@@ -1,0 +1,8 @@
+POST /api/v2/init-function/connector-info/ HTTP/1.1
+Host: 192.0.2.1
+Connection: close
+Authorization: Bearer DRY-RUN-SESSION
+Content-Type: application/json; charset=UTF-8
+Content-Length: 489
+
+{"mode":"register","parameters":{"connector_info":{"address_info":{"ipv4_address":"192.0.2.10","ipv6_address":"","mac_address":"02:00:00:00:00:01","notification_port":"55265"},"application_type":2,"application_type_option":"ScanSnap","connector_id":{"local_id":"E4B392AB509C48098959C1D9B3AC0187"},"connector_name":"snapctl@host","device_name":"host","function_detail":0,"function_type":1,"icon_info":{"local":{"color_code":"#0099CC","icon_id":13}},"interface":2,"version":0},"selected":0}}

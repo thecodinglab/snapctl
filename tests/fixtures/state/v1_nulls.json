@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "local_id": "E4B392AB509C48098959C1D9B3AC0187",
+  "scanners": {
+    "XXXX000001": {
+      "auth_key": "TEST-AUTH-KEY",
+      "spki_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "cert_sha256": null,
+      "last_ip": "192.0.2.167",
+      "connector_name": null,
+      "notification_port": null,
+      "registered": false
+    }
+  }
+}

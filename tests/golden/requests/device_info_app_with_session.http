@@ -1,0 +1,5 @@
+GET /api/v2/device-info?eep=parsed&inquiry=parsed&firm_version=parsed&sop=raw&sop_default=raw&imff=raw&system=parsed&state=raw&other_info=raw HTTP/1.1
+Host: 192.0.2.1
+Connection: close
+Authorization: Bearer DRY-RUN-SESSION
+

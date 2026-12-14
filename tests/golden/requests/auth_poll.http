@@ -1,0 +1,4 @@
+GET /api/v2/session/auth-info?local_id=E4B392AB509C48098959C1D9B3AC0187&target=1&response=02bec397d41e7a7d74afa0d77aba4bff95455725de6e3ccca37223a61af86e13 HTTP/1.1
+Host: 192.0.2.1
+Connection: close
+

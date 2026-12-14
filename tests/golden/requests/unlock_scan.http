@@ -1,0 +1,8 @@
+POST /api/v2/term-function/device/ HTTP/1.1
+Host: 192.0.2.1
+Connection: close
+Authorization: Bearer DRY-RUN-SESSION
+Content-Type: application/json; charset=UTF-8
+Content-Length: 114
+
+{"mode":"unlock","parameters":{"occupier_info":{"function_type":1,"local_id":"E4B392AB509C48098959C1D9B3AC0187"}}}

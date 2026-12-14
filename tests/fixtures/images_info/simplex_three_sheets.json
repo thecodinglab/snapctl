@@ -1,0 +1,26 @@
+[
+  {
+    "metadata": [
+      {
+        "address": { "source": "front" },
+        "other_info": { "end_of_scan": "false", "detected": "success" }
+      }
+    ]
+  },
+  {
+    "metadata": [
+      {
+        "address": { "source": "front" },
+        "other_info": { "end_of_scan": "false", "detected": "success" }
+      }
+    ]
+  },
+  {
+    "metadata": [
+      {
+        "address": { "source": "front" },
+        "other_info": { "end_of_scan": "true", "detected": "success" }
+      }
+    ]
+  }
+]

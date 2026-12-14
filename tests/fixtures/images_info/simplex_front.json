@@ -1,0 +1,44 @@
+{
+  "metadata": [
+    {
+      "address": {
+        "source": "front",
+        "uri": "/api/v2/scan-control/images?image_block_num=1"
+      },
+      "image": {
+        "read80": ["0", "0", "0", "0", "0", "0", "40", "128", "0", "0", "0", "0", "0", "0", "13", "180", "0", "0", "0", "0"],
+        "read81": [],
+        "read82": ["1", "2", "255"]
+      },
+      "other_info": {
+        "data_size": 412345,
+        "multifeed": 0,
+        "end_of_scan": "false",
+        "feeder": "adf",
+        "image_quality_mode": "normal",
+        "imp_counter": 1201,
+        "detected": "success"
+      },
+      "edge_image_process": {
+        "image_info": {
+          "path": "",
+          "type": 1,
+          "color": 2,
+          "width": 2480,
+          "height": 3508,
+          "dpi_x": 300,
+          "dpi_y": 300,
+          "is_front": 1
+        },
+        "document_type": 0,
+        "rotation": 0
+      },
+      "rtos_image_proc": {
+        "scan_mode": 1,
+        "image_width": 2480,
+        "image_height": 3508,
+        "image_dpi": 300
+      }
+    }
+  ]
+}

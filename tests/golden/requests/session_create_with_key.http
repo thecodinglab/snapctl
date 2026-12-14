@@ -1,0 +1,7 @@
+POST /api/v2/session/ HTTP/1.1
+Host: 192.0.2.1
+Connection: close
+Content-Type: application/json; charset=UTF-8
+Content-Length: 173
+
+{"mode":"create","parameters":{"access_mode":0,"connector_id":{"local_id":"E4B392AB509C48098959C1D9B3AC0187"},"password":"TEST-AUTH-KEY","scan_method":1,"timeout_minute":1}}

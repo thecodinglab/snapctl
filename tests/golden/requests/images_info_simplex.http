@@ -1,0 +1,5 @@
+GET /api/v2/scan-control/images/info?local_id=E4B392AB509C48098959C1D9B3AC0187&mode=simplex&image_block_num=1 HTTP/1.1
+Host: 192.0.2.1
+Connection: close
+Authorization: Bearer DRY-RUN-SESSION
+

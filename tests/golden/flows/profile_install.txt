@@ -1,0 +1,98 @@
+POST /api/v2/session/
+{
+  "mode": "create",
+  "parameters": {
+    "access_mode": 0,
+    "connector_id": {
+      "local_id": "E4B392AB509C48098959C1D9B3AC0187"
+    },
+    "password": "<redacted>",
+    "scan_method": 1,
+    "timeout_minute": 1
+  }
+}
+GET /api/v2/device-info/hardware-status?local_id=E4B392AB509C48098959C1D9B3AC0187&operation_code=1
+Authorization: Bearer <redacted>
+GET /api/v2/init-function/connector-info?local_id=E4B392AB509C48098959C1D9B3AC0187&detail=0
+Authorization: Bearer <redacted>
+POST /api/v2/init-function/connector-info/
+Authorization: Bearer <redacted>
+{
+  "mode": "register",
+  "parameters": {
+    "connector_info": {
+      "address_info": {
+        "ipv4_address": "0.0.0.0",
+        "ipv6_address": "",
+        "mac_address": "00:00:00:00:00:00",
+        "notification_port": "55265"
+      },
+      "application_type": 2,
+      "application_type_option": "ScanSnap",
+      "connector_id": {
+        "local_id": "E4B392AB509C48098959C1D9B3AC0187"
+      },
+      "connector_name": "snapctl@host",
+      "device_name": "host",
+      "function_detail": 0,
+      "function_type": 1,
+      "icon_info": {
+        "local": {
+          "color_code": "#0099CC",
+          "icon_id": 13
+        }
+      },
+      "interface": 2,
+      "version": 0
+    },
+    "selected": 0
+  }
+}
+GET /api/v2/profiles?local_id=E4B392AB509C48098959C1D9B3AC0187
+Authorization: Bearer <redacted>
+GET /api/v2/device-info/hardware-status?local_id=E4B392AB509C48098959C1D9B3AC0187&operation_code=1
+Authorization: Bearer <redacted>
+POST /api/v2/init-function/device/
+Authorization: Bearer <redacted>
+{
+  "mode": "lock",
+  "parameters": {
+    "occupier_info": {
+      "application_type": 2,
+      "function_type": 2,
+      "local_id": "E4B392AB509C48098959C1D9B3AC0187"
+    },
+    "system_time": "2026-12-14T12:00:00+01:00"
+  }
+}
+POST /api/v2/profiles/
+Authorization: Bearer <redacted>
+{
+  "mode": "apply",
+  "parameters": {
+    "connector_id": {
+      "local_id": "E4B392AB509C48098959C1D9B3AC0187"
+    }
+  }
+}
+<N bytes of multipart/form-data; boundary=boundary>
+POST /api/v2/term-function/device/
+Authorization: Bearer <redacted>
+{
+  "mode": "unlock",
+  "parameters": {
+    "occupier_info": {
+      "function_type": 2,
+      "local_id": "E4B392AB509C48098959C1D9B3AC0187"
+    }
+  }
+}
+GET /api/v2/profiles?local_id=E4B392AB509C48098959C1D9B3AC0187
+Authorization: Bearer <redacted>
+GET /api/v2/profiles?local_id=<RANDOM-ID>
+Authorization: Bearer <redacted>
+POST /api/v2/session/
+Authorization: Bearer <redacted>
+{
+  "mode": "delete"
+}

@@ -1,0 +1,4 @@
+GET /api/v2/device-info/hardware-status?local_id=E4B392AB509C48098959C1D9B3AC0187&operation_code=1 HTTP/1.1
+Host: 192.0.2.1
+Connection: close
+

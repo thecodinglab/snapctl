@@ -1,0 +1,11 @@
+/target
+# captures, vendor binaries and decompiled code never go in the repo
+/research/
+*.pcap
+*.pcapng
+/result
+
+# scan output in the working directory
+/*.pdf
+/*.jpg
+/*.jpeg

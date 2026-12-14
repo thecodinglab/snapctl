@@ -1,0 +1,54 @@
+{
+  "metadata": [
+    {
+      "address": { "source": "front", "uri": "" },
+      "image": {
+        "read80": ["0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "161", "199", "0", "0", "0", "0"]
+      },
+      "other_info": {
+        "data_size": "1048576",
+        "multifeed": "0",
+        "end_of_scan": "false",
+        "imp_counter": "1202",
+        "detected": "success"
+      },
+      "edge_image_process": {
+        "image_info": {
+          "type": "1",
+          "color": "4",
+          "width": "1240",
+          "height": "20708",
+          "dpi_x": "150",
+          "dpi_y": "150",
+          "is_front": "true"
+        }
+      },
+      "rtos_image_proc": { "image_height": "41415" }
+    },
+    {
+      "address": { "source": "back", "uri": "" },
+      "image": {
+        "read80": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 161, 199, 0, 0, 0, 0]
+      },
+      "other_info": {
+        "data_size": "998877",
+        "multifeed": "0",
+        "end_of_scan": "TRUE",
+        "detected": ""
+      },
+      "edge_image_process": {
+        "image_info": {
+          "color": "gray",
+          "width": 1240,
+          "height": 20708,
+          "dpi_x": 150,
+          "dpi_y": 150,
+          "is_front": false
+        }
+      },
+      "rtos_image_proc": {},
+      "future_field": { "kept": true }
+    }
+  ],
+  "unknown_top_level": 42
+}

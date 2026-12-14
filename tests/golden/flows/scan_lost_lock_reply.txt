@@ -1,0 +1,26 @@
+GET /api/v2/device-info/hardware-status?local_id=E4B392AB509C48098959C1D9B3AC0187&operation_code=1
+Authorization: Bearer <redacted>
+POST /api/v2/init-function/device/
+Authorization: Bearer <redacted>
+{
+  "mode": "lock",
+  "parameters": {
+    "occupier_info": {
+      "application_type": 2,
+      "function_type": 1,
+      "local_id": "E4B392AB509C48098959C1D9B3AC0187"
+    },
+    "system_time": "2026-12-14T12:00:00+01:00"
+  }
+}
+POST /api/v2/term-function/device/
+Authorization: Bearer <redacted>
+{
+  "mode": "unlock",
+  "parameters": {
+    "occupier_info": {
+      "function_type": 1,
+      "local_id": "E4B392AB509C48098959C1D9B3AC0187"
+    }
+  }
+}

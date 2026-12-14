@@ -1,0 +1,8 @@
+POST /api/v2/scan-control/ HTTP/1.1
+Host: 192.0.2.1
+Connection: close
+Authorization: Bearer DRY-RUN-SESSION
+Content-Type: application/json; charset=UTF-8
+Content-Length: 233
+
+{"mode":"begin","parameters":{"connector_id":{"local_id":"E4B392AB509C48098959C1D9B3AC0187"},"control_function":{"application_type":1,"scan_mode":3},"other_info":{"manual_combine":false,"prof_id":"0123456789abcdef0123456789abcdef"}}}
