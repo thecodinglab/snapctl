@@ -83,6 +83,7 @@ src/
     task.rs           ScanSettings, BatchState, build_task    protocol §10
     page.rs           PageMeta (images/info entries)      protocol §11.1
     profile.rs        profile.json, info.json, archive, multipart   protocol §7.3, §7.4
+    netfolder.rs      network folder profiles, encoding of the login   protocol §7.6
     zip.rs            ZipOutputStream-compatible writer, reader      protocol §7.3
   transport/
     mod.rs            Request, Body, Response, Transport
@@ -102,7 +103,7 @@ src/
   ops/                device-level operations (the flows)
     mod.rs            re-exports HostInfo
     pair.rs           pair, unpair
-    profile.rs        install, show, remove
+    profile.rs        install, install-folder, show, remove
     scan.rs           scan job: ScanOptions, Page, JobSummary
   net/
     discovery.rs      discover(), local_ip_for(), local_mac_for()      protocol §2.3
@@ -402,7 +403,7 @@ Session → `POST term-function/connector-info/` `delete` → session delete
 (protocol §6.6). Profiles are left alone (whether the scanner drops them with
 the connector is protocol §15); the README recommends `profile remove` first.
 
-### 6.3 profile install / show / remove (`ops::profile`)
+### 6.3 profile install / install-folder / show / remove (`ops::profile`)
 
 `ProfileChange { applied, own_before, own_after, total_before, total_after,
 profiles: Vec<ProfileSummary> }`; `ProfileListing { own, total, raw }`. A
@@ -429,6 +430,13 @@ reply from before a change, before the lock; its error aborts the change.
    `ProfileCheck` unless we own exactly `count` and the total is the expected
    one. This detects unexpected count changes; it can't prove the other hosts'
    profiles are unchanged.
+
+**install_folder(session, host, spec, backup)**: the same steps for a network
+folder profile (protocol §7.6), without the no-op: our other profiles are
+uploaded again as the exact texts received (`profile::raw_profiles`), a folder
+profile with the same name is replaced, another kind with that name is an error.
+For its part `install` counts only profiles that aren't folder profiles, and
+keeps those.
 
 **show(session)**: `GET profiles?local_id=<us>`, plus `GET
 profiles?local_id=<random>` for the total when the reply has none.
@@ -739,7 +747,8 @@ pub struct Problem { error_code: Option<i64>, instance, status: Option<u16>, tit
   line per `images/info` side (`PageMeta::summary()`), job decisions (skipped
   blank side, feed switch), non-2xx bodies (redacted).
 - `trace`: `Request::dump()` of every request, full `begin` / `images/info`
-  replies, `profile.json` before upload.
+  replies, `profile.json` before upload (without the `user`, `password` and
+  `domain` of network folder profiles).
 - Redaction (`redact.rs`), applied to every dump and logged body:
   `Authorization` value → `Bearer <redacted>`; JSON keys `password`,
   `auth_key`, `session_id`, `response` in requests and the `response` query

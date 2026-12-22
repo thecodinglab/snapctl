@@ -36,6 +36,10 @@ pub const REPLY_SECRET_KEYS: &[&str] = &[
     "token",
 ];
 
+/// The login fields of a network folder profile (protocol §7.6): encoded, but
+/// with a key that is no secret.
+pub const PROFILE_SECRET_KEYS: &[&str] = &["user", "password", "domain"];
+
 /// `v` with the values of `keys` (at any depth) replaced by `<redacted>`.
 /// `null` values stay `null`.
 pub fn json(v: &Value, keys: &[&str]) -> Value {

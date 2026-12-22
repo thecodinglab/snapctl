@@ -19,6 +19,8 @@ use crate::types::LocalId;
 
 /// `profile.json` `version` (and the `specific_version` the scanner reports).
 pub const PROFILE_VERSION: u32 = 10;
+/// `prof_type` of a network folder profile (protocol §7.6).
+pub const FOLDER_TYPE: i64 = 3;
 /// The scanner holds at most 100 profiles, all hosts together.
 pub const MAX_TOTAL: u64 = 100;
 /// The multipart boundary.
@@ -62,7 +64,7 @@ pub fn validate_name(name: &str) -> Result<String> {
 }
 
 /// `{"k":v,...}` from pre-serialised values, in the given order.
-fn object(fields: &[(&str, String)]) -> String {
+pub(super) fn object(fields: &[(&str, String)]) -> String {
     let body: Vec<String> = fields
         .iter()
         .map(|(k, v)| format!("{}:{v}", Value::from(*k)))
@@ -70,11 +72,11 @@ fn object(fields: &[(&str, String)]) -> String {
     format!("{{{}}}", body.join(","))
 }
 
-fn s(v: &str) -> String {
+pub(super) fn s(v: &str) -> String {
     Value::from(v).to_string()
 }
 
-fn strings(vs: &[&str]) -> String {
+pub(super) fn strings(vs: &[&str]) -> String {
     Value::from(vs.to_vec()).to_string()
 }
 
@@ -143,10 +145,15 @@ pub fn profile_json(local_id: &LocalId, spec: &ProfileSpec) -> String {
 /// `profile.json`: `{"version":10,"profiles":[...]}`, without `profiles` when
 /// the list is empty.
 pub fn profiles_json(local_id: &LocalId, specs: &[ProfileSpec]) -> String {
+    let list: Vec<String> = specs.iter().map(|p| profile_json(local_id, p)).collect();
+    document(&list)
+}
+
+/// `profile.json` around profiles that are JSON texts already.
+pub fn document(profiles: &[String]) -> String {
     let mut fields = vec![("version", PROFILE_VERSION.to_string())];
-    if !specs.is_empty() {
-        let list: Vec<String> = specs.iter().map(|p| profile_json(local_id, p)).collect();
-        fields.push(("profiles", format!("[{}]", list.join(","))));
+    if !profiles.is_empty() {
+        fields.push(("profiles", format!("[{}]", profiles.join(","))));
     }
     object(&fields)
 }
@@ -159,15 +166,21 @@ pub fn info_json(n: usize) -> String {
 
 /// The upload archive: `profile.json`, then `info.json`.
 pub fn archive(local_id: &LocalId, specs: &[ProfileSpec], when: DosTime) -> Result<Vec<u8>> {
+    let list: Vec<String> = specs.iter().map(|p| profile_json(local_id, p)).collect();
+    archive_of(&list, when)
+}
+
+/// [`archive`] of profiles that are JSON texts already.
+pub fn archive_of(profiles: &[String], when: DosTime) -> Result<Vec<u8>> {
     zip::write(
         &[
             Entry {
                 name: "profile.json".into(),
-                data: profiles_json(local_id, specs).into_bytes(),
+                data: document(profiles).into_bytes(),
             },
             Entry {
                 name: "info.json".into(),
-                data: info_json(specs.len()).into_bytes(),
+                data: info_json(profiles.len()).into_bytes(),
             },
         ],
         when,
@@ -223,9 +236,17 @@ pub struct ProfileSummary {
     pub destination: String,
     pub prof_revision: i64,
     pub user_id: String,
+    /// 0 = a scan to a host, 3 = to a network folder.
+    pub prof_type: i64,
 }
 
 impl ProfileSummary {
+    /// A network folder profile (protocol §7.6). It doesn't list its host on
+    /// the panel.
+    pub fn is_folder(&self) -> bool {
+        self.prof_type == FOLDER_TYPE
+    }
+
     fn from_value(v: &Value) -> ProfileSummary {
         let text = |k: &str| v.get(k).and_then(Value::as_str).unwrap_or("").to_string();
         ProfileSummary {
@@ -234,8 +255,32 @@ impl ProfileSummary {
             destination: text("destination"),
             prof_revision: v.get("prof_revision").and_then(lenient_i64).unwrap_or(0),
             user_id: text("user_id"),
+            prof_type: v.get("prof_type").and_then(lenient_i64).unwrap_or(0),
         }
     }
+}
+
+/// The profiles of a `GET profiles` ZIP, each with its JSON text exactly as
+/// received, to upload it again unchanged.
+pub fn raw_profiles(body: &[u8]) -> Result<Vec<(ProfileSummary, String)>> {
+    #[derive(serde::Deserialize)]
+    struct Doc {
+        #[serde(default)]
+        profiles: Vec<Box<serde_json::value::RawValue>>,
+    }
+    let entries = zip::read(body)?;
+    let entry = entries
+        .iter()
+        .find(|e| e.name.rsplit('/').next() == Some("profile.json"))
+        .ok_or_else(|| Error::malformed("profiles archive", "no profile.json"))?;
+    let doc: Doc = serde_json::from_slice(&entry.data)?;
+    doc.profiles
+        .into_iter()
+        .map(|raw| {
+            let v: Value = serde_json::from_str(raw.get())?;
+            Ok((ProfileSummary::from_value(&v), raw.get().into()))
+        })
+        .collect()
 }
 
 /// The answer of `GET profiles?local_id=<id>` (protocol §7.2).

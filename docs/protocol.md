@@ -485,6 +485,41 @@ otherwise it is refused with 500 `error_code` 0x0999. The sequence:
 8. `GET profiles` again to check the counts;
 9. session delete.
 
+### 7.6 Network folder profiles
+
+With a profile of `prof_type` 3 the scanner writes the PDF to an SMB share
+itself; no host takes part in the scan. It is uploaded like any other profile
+(7.3, 7.5). It differs from the template in 7.4 in these keys:
+
+- `destination` is empty, `prof_type` 3, `classification_type` 1;
+- `temporary_scan_info.resolution_select` has no `excellent`;
+- after `temporary_scan_info` follows
+
+```json
+"network_path_info":{"server_host":"nas","ip_address":"192.0.2.7",
+"folder_path":"/scans","user":"<encoded>","password":"<encoded>",
+"domain":"","is_auth_user":0}
+```
+
+`server_host` is the name or address as entered, `ip_address` its IPv4
+address, `folder_path` the share and folder with a leading slash.
+
+`user`, `password` and `domain` are encoded as base64 of AES-256-CBC with
+PKCS#7 padding over the UTF-8 text; an empty value stays empty. Key and IV are
+constants of the official client, the same in every installation (`KEY` and
+`IV` in `src/protocol/netfolder.rs`). They are not bound to the host or the
+scanner: a login copied to another host's profile keeps working. **The encoding
+is no protection**: any paired host that knows the owner's `local_id`, which
+the hardware status shows for the selected host, can read the profile (7.2) and
+decode the login.
+
+While such a profile is chosen on the panel, hardware-status bytes 24..39 name
+the host that owns it, as for a host's own profile. Whether the scan-button bit
+is set too hasn't been checked.
+
+`resolution`: `normal` 150, `fine` 200, `superfine` 300 dpi, for colour and
+grey; black and white is scanned at twice that.
+
 ## 8. Device lock
 
 ### 8.1 lock and unlock
@@ -905,7 +940,8 @@ disconnected; 33 marks the scanner available again.
   source port (they are the same in practice).
 - The meaning of discovery status-word bits 0x20 and 0x10, and of
   hardware-status bytes 12, 13 and 16.
-- Whether a firmware update or a factory reset changes the TLS key.
+- Whether a factory reset changes the TLS key (the update from 0W00 to 0Y00
+  didn't).
 - How long the panel's approval prompt waits, and how an approved key is
   revoked on the device.
 - Whether a session without a key works when RED mode is off.

@@ -24,7 +24,8 @@ use snapctl::error::Error;
 use snapctl::ops::pair::{self, PairEvents, PairOptions};
 use snapctl::ops::profile;
 use snapctl::ops::scan::{self, ScanOptions};
-use snapctl::protocol::profile::{ProfileSpec, archive};
+use snapctl::protocol::netfolder::{FolderColor, FolderResolution, FolderSpec, Login, Share};
+use snapctl::protocol::profile::{ProfileSpec, archive, archive_of, multipart_zip};
 use snapctl::protocol::task::{ColorMode, Resolution, ScanSettings};
 use snapctl::protocol::zip::DosTime;
 use snapctl::transport::Response;
@@ -751,6 +752,128 @@ fn a_cancel_before_the_lock_sends_no_lock() {
         "{:?}",
         script.requests()
     );
+}
+
+fn folder(name: &str) -> FolderSpec {
+    FolderSpec {
+        name: name.into(),
+        share: Share::parse("//nas/scans").unwrap(),
+        address: "192.0.2.7".parse().unwrap(),
+        login: Login {
+            user: "scan-user".into(),
+            password: "a-password".into(),
+            domain: String::new(),
+        },
+        color: FolderColor::Auto,
+        resolution: FolderResolution::Dpi300,
+        duplex: true,
+        skip_blank_pages: true,
+    }
+}
+
+/// A network folder profile replaces ours of the same name; the others go
+/// back byte for byte (order, spacing and unknown keys kept).
+#[test]
+fn install_folder_keeps_our_other_profiles() {
+    let kept = r#"{"zz":1, "prof_name":"Other","aa":[1, 2.50]}"#.to_string();
+    let old = r#"{"prof_name":"Paperless","prof_type":3,"old":true}"#.to_string();
+    let when = DosTime::from_civil(now().datetime());
+    let zip = |profiles: &[String]| Response {
+        status: 200,
+        headers: vec![],
+        body: archive_of(profiles, when).unwrap(),
+    };
+    let new = folder("Paperless").to_json(&US, [0; 16]);
+    let script = install_script();
+    script
+        .push(zip(&[old, kept.clone()]))
+        .push(no_profiles(5))
+        .push_json(200, hw(false, None))
+        .push_json(200, json!({}))
+        .push_json(200, json!(null))
+        .push_json(200, json!({}))
+        .push(zip(&[kept.clone(), new]))
+        .push(no_profiles(5));
+    ok(&script, 1);
+    let c = client(script.clone());
+    let session = c.open_session(None).unwrap();
+    let mut backup = Vec::new();
+    let out = profile::install_folder(&session, &host(), &folder("Paperless"), &mut |b| {
+        backup = b.to_vec();
+        Ok(())
+    })
+    .unwrap();
+    session.close().unwrap();
+    assert_eq!((out.own_before, out.own_after), (2, 2));
+    assert_eq!((out.total_before, out.total_after), (5, 5));
+    assert!(backup.starts_with(b"PK"));
+
+    let reqs = script.requests();
+    let form = reqs
+        .iter()
+        .find_map(|r| match &r.body {
+            snapctl::transport::Body::Form { bytes, .. } => Some(bytes),
+            _ => None,
+        })
+        .expect("an upload");
+    let entries = snapctl::protocol::zip::read(multipart_zip(form).unwrap()).unwrap();
+    let sent = String::from_utf8(entries[0].data.clone()).unwrap();
+    assert!(
+        sent.starts_with(&format!(r#"{{"version":10,"profiles":[{kept},{{"user_id""#)),
+        "{sent}"
+    );
+    assert!(!sent.contains(r#""old""#));
+    assert!(sent.contains(r#""folder_path":"/scans""#));
+    assert!(!sent.contains("a-password"));
+    assert_eq!(entries[1].data, br#"{"total_number":2}"#);
+}
+
+/// A folder profile never replaces the profile that lists this PC.
+#[test]
+fn install_folder_refuses_the_name_of_our_scan_profile() {
+    let script = install_script();
+    script.push(own_zip()).push(no_profiles(4));
+    ok(&script, 1);
+    let c = client(script.clone());
+    let session = c.open_session(None).unwrap();
+    let out = profile::install_folder(&session, &host(), &folder("host"), &mut |_| {
+        panic!("no change, no backup")
+    });
+    drop(session);
+    assert!(matches!(out, Err(Error::InvalidArgument(_))), "{out:?}");
+    assert!(!steps(&script.requests()).iter().any(|s| s.contains("lock")));
+}
+
+/// With only folder profiles this PC isn't on the panel's list: install adds
+/// its scan profile and keeps them.
+#[test]
+fn install_after_install_folder_adds_the_scan_profile() {
+    let rec = recorder();
+    let c = client(rec.clone());
+    let session = c.open_session(None).unwrap();
+    profile::install_folder(&session, &host(), &folder("Scans"), &mut |_| Ok(())).unwrap();
+    let out = profile::install(&session, &host(), "host", &mut |_| Ok(())).unwrap();
+    assert!(out.applied);
+    let names: Vec<&str> = out.profiles.iter().map(|p| p.prof_name.as_str()).collect();
+    assert_eq!(names, ["Scans", "host"]);
+    let again = profile::install(&session, &host(), "host", &mut |_| Ok(())).unwrap();
+    assert!(!again.applied);
+}
+
+#[test]
+fn install_folder_without_profiles_and_with_a_bad_spec() {
+    let rec = recorder();
+    let c = client(rec.clone());
+    let session = c.open_session(None).unwrap();
+    let out =
+        profile::install_folder(&session, &host(), &folder("Scans"), &mut |_| Ok(())).unwrap();
+    assert_eq!((out.own_before, out.own_after), (0, 1));
+    assert_eq!(out.profiles[0].prof_name, "Scans");
+
+    let sent = rec.requests().len();
+    let bad = profile::install_folder(&session, &host(), &folder(""), &mut |_| Ok(()));
+    assert!(matches!(bad, Err(Error::InvalidArgument(_))));
+    assert_eq!(rec.requests().len(), sent, "nothing is sent for a bad name");
 }
 
 /// Removing owned profiles: the total via a random ID, the registration the

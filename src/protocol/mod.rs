@@ -3,6 +3,7 @@
 
 pub mod discovery;
 pub mod hw_status;
+pub mod netfolder;
 pub mod notification;
 pub mod page;
 pub mod profile;
