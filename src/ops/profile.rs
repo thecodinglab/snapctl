@@ -23,6 +23,7 @@ use crate::api::connector::HostInfo;
 use crate::api::lock::SettingsLock;
 use crate::api::profiles::ProfilesReply;
 use crate::error::{Error, Result};
+use crate::protocol::netfolder::FolderSpec;
 use crate::protocol::profile::{self, MAX_TOTAL, ProfileSpec, ProfileSummary};
 use crate::protocol::zip::DosTime;
 use crate::redact;
@@ -75,7 +76,16 @@ fn register(session: &Session<'_>, host: &HostInfo) -> Result<()> {
     session.register_connector(host)
 }
 
+/// This host's profiles with their JSON texts as received.
+fn own_raw(reply: &ProfilesReply) -> Result<Vec<(ProfileSummary, String)>> {
+    match reply.read.own_count() {
+        0 => Ok(Vec::new()),
+        _ => profile::raw_profiles(&reply.raw),
+    }
+}
+
 /// Installs one profile named `name` for this host, unless it owns one.
+/// Network folder profiles don't count: they don't list the host on the panel.
 pub fn install(
     session: &Session<'_>,
     host: &HostInfo,
@@ -88,7 +98,8 @@ pub fn install(
 }
 
 /// The profile part of an install, in a session where the connector just
-/// registered: a no-op if this host owns a profile already.
+/// registered: a no-op if this host owns a profile that lists it already. Its
+/// network folder profiles are kept.
 pub(crate) fn ensure_profile(
     session: &Session<'_>,
     spec: ProfileSpec,
@@ -96,10 +107,43 @@ pub(crate) fn ensure_profile(
 ) -> Result<ProfileChange> {
     let before = session.profiles_of(session.client().local_id())?;
     let total_before = total_of(session, &before)?;
-    if before.read.own_count() > 0 {
+    if before.read.profiles().iter().any(|p| !p.is_folder()) {
         return Ok(unchanged(&before, total_before));
     }
-    replace_own(session, &[spec], &before, total_before, backup)
+    let mut profiles: Vec<String> = own_raw(&before)?.into_iter().map(|(_, j)| j).collect();
+    let json = profile::profile_json(session.client().local_id(), &spec);
+    profiles.push(json);
+    replace_own(session, &profiles, &before, total_before, backup)
+}
+
+/// Installs a network folder profile (protocol §7.6) for this host. Its other
+/// profiles are uploaded again unchanged; a network folder profile with the
+/// same name is replaced, any other profile with that name is an error.
+pub fn install_folder(
+    session: &Session<'_>,
+    host: &HostInfo,
+    spec: &FolderSpec,
+    backup: Backup<'_>,
+) -> Result<ProfileChange> {
+    spec.validate()?;
+    let client = session.client();
+    let new = spec.to_json(client.local_id(), client.env().random_bytes());
+    register(session, host)?;
+    let before = session.profiles_of(client.local_id())?;
+    let total_before = total_of(session, &before)?;
+    let mut profiles = Vec::new();
+    for (summary, json) in own_raw(&before)? {
+        if summary.prof_name != spec.name {
+            profiles.push(json);
+        } else if !summary.is_folder() {
+            return Err(Error::InvalidArgument(format!(
+                "this PC's scan profile is named {:?} already; choose another name",
+                spec.name
+            )));
+        }
+    }
+    profiles.push(new);
+    replace_own(session, &profiles, &before, total_before, backup)
 }
 
 /// Lists this host's profiles and the scanner-wide count.
@@ -136,11 +180,11 @@ fn unchanged(before: &ProfilesReply, total: u64) -> ProfileChange {
     }
 }
 
-/// Replaces this host's profiles with `specs` (steps 3 to 5 of the module
+/// Replaces this host's profiles with `profiles`, their JSON texts (steps 3 to 5 of the module
 /// docs).
 fn replace_own(
     session: &Session<'_>,
-    specs: &[ProfileSpec],
+    profiles: &[String],
     before: &ProfilesReply,
     total_before: u64,
     backup: Backup<'_>,
@@ -153,7 +197,7 @@ fn replace_own(
             "the scanner reports {total_before} profiles in total, but this PC owns \
                  {own_before}"
         ))
-    })? + specs.len() as u64;
+    })? + profiles.len() as u64;
     if expected_total > MAX_TOTAL {
         return Err(Error::InvalidArgument(format!(
             "the scanner would hold {expected_total} profiles, more than {MAX_TOTAL}"
@@ -161,13 +205,16 @@ fn replace_own(
     }
     tracing::trace!(
         "profile.json: {}",
-        redact::hide_id(&profile::profiles_json(us, specs), us)
+        redact::hide_id(
+            &redact::json(
+                &serde_json::from_str(&profile::document(profiles))?,
+                redact::PROFILE_SECRET_KEYS
+            )
+            .to_string(),
+            us
+        )
     );
-    let zip = profile::archive(
-        us,
-        specs,
-        DosTime::from_civil(client.env().now().datetime()),
-    )?;
+    let zip = profile::archive_of(profiles, DosTime::from_civil(client.env().now().datetime()))?;
     backup(&before.raw)?;
     client.cancel().check()?;
 
@@ -186,12 +233,12 @@ fn replace_own(
     let after = session.profiles_of(us)?;
     let total_after = session.total_profiles()?;
     let own_after = after.read.own_count();
-    if own_after != specs.len() || total_after != expected_total {
+    if own_after != profiles.len() || total_after != expected_total {
         return Err(Error::ProfileCheck {
             total_before,
             own_before,
             expected_total,
-            expected_own: specs.len(),
+            expected_own: profiles.len(),
             total: total_after,
             own: own_after,
         });

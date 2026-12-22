@@ -7,7 +7,9 @@ The iX2500 doesn't speak the older ScanSnap Wi-Fi protocol of the iX500 to
 iX1600, and SANE has no network backend for it. snapctl implements its
 protocol: UDP discovery and a JSON API over pinned HTTPS. It pairs with the
 scanner the way the official app does (approval on the touch panel), scans in
-simplex or duplex, and writes PDF or JPEG files. The protocol is specified in
+simplex or duplex, and writes PDF or JPEG files. It can also set the scanner up
+to save to a network folder (SMB/Samba) by itself, for example the consume
+folder of Paperless-ngx. The protocol is specified in
 [docs/protocol.md](docs/protocol.md).
 
 ## Install
@@ -99,6 +101,35 @@ it waits for the scanner's notifications on UDP port 55265 instead; that
 needs the scanner to reach that port on this PC, which usually means a
 firewall rule and, across networks, routing for it.
 
+## Scan to a network folder (SMB/Samba)
+
+The iX2500 can save PDFs to an SMB share without any computer running, but the
+profile for it, with the login for the share, normally has to be made in
+ScanSnap Home on Windows or macOS. snapctl creates it from Linux:
+
+```sh
+snapctl profile install-folder //nas/scans --user scanner --name "Paperless"
+```
+
+It asks for the password and uploads the profile. Then select it on the touch
+panel and press Scan. Tested with a Samba server; other SMB shares (a NAS,
+Windows) should work the same way. With the consume folder of [Paperless-ngx](https://docs.paperless-ngx.com/) as
+the share, scans are imported by themselves.
+
+- Defaults: 300 dpi, automatic colour, both sides, blank pages skipped. Change
+  them with `--dpi`, `--color`, `--simplex` and `--keep-blank-pages`.
+- To change the password or a setting, run it again with the same `--name`: the
+  profile is replaced, this PC's other profiles stay.
+- `--password-stdin` reads the password from stdin, for scripts.
+- **Use an account that can only write to this share, with a password you use
+  nowhere else.** The profile holds the login encoded with a key that is the
+  same in every ScanSnap Home, so whoever can read the profile can recover it.
+  That includes the files in snapctl's `backup/` directory and those written by
+  `profile show --save`.
+- Don't use it while `snapctl listen` runs on the same PC: the scanner reports
+  this PC as selected for its folder profiles too, so `listen` may take the
+  press of the scan button for its own.
+
 ## Commands
 
 | Command | What it does |
@@ -110,7 +141,8 @@ firewall rule and, across networks, routing for it.
 | `net [--security]` | the scanner's network settings |
 | `pair [--name N] [--timeout S] [--reapprove]` | pin, approve, register, install the profile (repeatable; repairs a missing profile) |
 | `unpair` | remove this PC's registration (run `profile remove` first to leave the panel list) |
-| `profile install [--name N]` / `show [--save FILE]` / `remove` | this PC's profile, the entry in the panel's host list |
+| `profile install [--name N]` / `show [--save FILE]` / `remove` | this PC's profile, the entry in the panel's host list; `remove` removes all of this PC's profiles |
+| `profile install-folder //HOST/SHARE[/FOLDER] --user U [--name N] [flags]` | a profile with which the scanner saves to a network folder, see above |
 | `scan [flags]` | one scan job, see above |
 | `listen [--udp] [--exec PROGRAM] [scan flags]` | scan on every press of the scan button |
 
@@ -168,7 +200,8 @@ stay on the scanner.
 
 ## Limitations
 
-- Only the iX2500 is supported, tested with firmware 0W00.
+- Only the iX2500 is supported, tested with firmware 0W00. With 0Y00 only
+  `info`, `status`, `cert` and the network folder profiles are tested.
 - One scanner per address; IPv4 only.
 - Scans use the settings given to snapctl, not the profile chosen on the
   panel.
